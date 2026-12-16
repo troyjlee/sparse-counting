@@ -1,0 +1,648 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,top=1.04in,bottom=1.03in,left=1.03in,right=1.03in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype,graphicx,xcolor,fancyhdr,booktabs,enumitem}
+\definecolor{ink}{HTML}{153146}
+\definecolor{teal}{HTML}{00645F}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Rectangular matrix multiplication over commutative rings},pdfauthor={}}
+\usepackage[capitalize,noabbrev,nameinlink]{cleveref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\itshape Rectangular matrix multiplication over commutative rings}
+\fancyhead[R]{\small\color{teal} Working draft}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Maj}{\mathsf{MAJ}}
+\newcommand{\AM}{\mathsf{AM}^{\mathrm{cc}}}
+\newcommand{\coAM}{\mathsf{coAM}^{\mathrm{cc}}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\sg}{\sigma}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\weight}[1]{\lvert #1\rvert}
+\newcommand{\Pow}{\mathcal P_p}
+\setlist{nosep}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\large\sffamily\color{teal}Working draft \enspace$\cdot$\enspace 17 December 2026}\par
+\vspace{9pt}
+{\LARGE\bfseries\color{ink}Rectangular matrix multiplication\\[3pt]over commutative rings\par}
+\end{center}
+
+\begin{abstract}
+For each fixed $\alpha<1/2$, we give a division-free circuit of size
+$n^2(\log n)^{O_\alpha(1)}$ for multiplying an $n\times m$ matrix by
+an $m\times n$ matrix when $m\le n^\alpha$. The same circuit works over
+every commutative ring with identity. We adapt the polynomial packing
+construction of Williams. Interpolation produces a scaled answer,
+with the scale chosen to be a power of two in one run and a power
+of three in another. An integer identity removes both scales. A Lean
+formalization verifies the result, including the cost of the linear
+maps and the construction of constants.
+\end{abstract}
+
+\begin{theorem}\label{thm:main}
+Fix $0\le\alpha<1/2$. There are positive integers $C,d$ such that for
+each $n\ge1$ and $1\le m\le n^\alpha$ there is one program of at most
+\[
+                      C n^2(1+\lceil\log_2 n\rceil)^d
+\]
+binary additions and multiplications, with $n^2$ specified output
+wires, that returns $AB$ for every commutative ring $R$ with identity
+and all $A\in R^{n\times m}$ and $B\in R^{m\times n}$. A wire can
+read an input, $0,1,-1$, or any earlier gate.
+\end{theorem}
+
+For example, a single list of gates for a given shape works over
+$\mathbb Z$, over $\mathbb Z/6\mathbb Z$ and over a polynomial ring
+in arbitrarily many variables. Even constructing integer constants
+other than $0,1,-1$ costs gates. The bound is nonuniform. The time
+needed to find the program, the bit cost of arithmetic and the
+endpoint $\alpha=1/2$ are outside the statement.
+
+\paragraph{Starting point.}
+We use polynomial packings in the spirit of Pass~\cite{Pass} and the
+rectangular construction in Sections~4--6 of Williams~\cite{Williams}.
+Williams studies deterministic Word RAM time over presented finite
+fields of polynomial order. Our question is whether the same wiring
+can be used across rings where the quantities one would like to divide
+by may vanish. We prove the identities and estimates used here directly.
+
+\paragraph{Proof strategy.}
+A product of polynomials with $r$ output coefficients normally takes
+$r$ evaluations followed by interpolation. We keep the number of
+evaluations exactly $r$ and allow a common scale on all output
+coefficients. This choice matters when we tensor many such maps.
+Section~1 proves the integral interpolation formula. Section~2 uses
+it to separate products that share an input or output. Section~3
+gives the base circuit. Sections~4--6 construct the packing tree and
+convert its growth rate into the width exponent. Section~7 removes
+the scales and realizes the circuit over the original ring. From
+here on, logarithms are natural unless a base is specified.
+
+
+\section{Scaled interpolation}
+
+For a prime power $q=p^j$ with $p=2$ or $3$ and $j\ge1$, use
+\[
+ A_q=\mathbb Z[t]/\Phi_q(t),\qquad
+ \Phi_q(t)=1+t^{q/p}+\cdots+t^{(p-1)q/p}.
+\]
+Write $\zeta$ for the image of $t$ and $U$ for the $q$ powers
+$\zeta^0,\ldots,\zeta^{q-1}$. Each element of $A_q$ has a unique
+representative of degree below $q-q/p$ by monic division. To check
+an identity in this ring it suffices to substitute every primitive
+complex $q$th root for $\zeta$. Indeed these $q-q/p$ distinct numbers
+are exactly the roots of $\Phi_q$, by factoring $t^q-1$ as
+$(t^{q/p}-1)\Phi_q(t)$. A reduced representative vanishing on all
+of them is zero. These complex evaluations serve only to prove identities.
+
+For $S\subseteq U$ of size $b\ge1$ and $s\in S$ define
+\[
+ L_s(z)=s\prod_{w\in U\setminus S}(s-w)
+              \prod_{v\in S\setminus\{s\}}(z-v).
+\]
+At all other points of $S$ this polynomial vanishes. Differentiating
+$z^q-1=\prod_{u\in U}(z-u)$ at $s$ gives $L_s(s)=s q s^{q-1}=q$.
+Thus, coefficientwise over $A_q$, for polynomials $f$ of degree below $b$,
+\[
+                   q f(z)=\sum_{s\in S} f(s)L_s(z).                 \tag{1}
+\]
+To verify (1), substitute any primitive complex $q$th root for $\zeta$
+and take $f$ to be a monomial. Both sides have degree below $b$ and
+agree at the $b$ distinct points in $S$. The resulting coefficient
+identities hold in $A_q$ by the preceding argument. Consequently (1)
+continues to hold after *any* change of coefficient ring, even when the
+evaluation points collide there.
+
+For a length-$a$ polynomial times a length-$b$ polynomial denote the
+trilinear multiplication tensor by $P(a,b)$. Put $r=a+b-1$. For $q\ge r$,
+(1) computes $qP(a,b)$ from exactly $r$ scalar products, by evaluating the
+inputs at any $r$ points and using (1) on the outputs. The factor $q$
+enters once, regardless of which physical leg carries the coefficient
+vector of the product. Every linear map here and its transpose can be
+applied with $\operatorname{poly}(q)$ operations per coordinate, including
+construction of the coefficients from $0,\pm1,\zeta$. Only powers of
+$\zeta$ occur as evaluation points, so their inverses are also powers.
+
+A second use of $U$ handles a degeneration, meaning three linear
+substitutions whose entries are Laurent polynomials in $x$ and whose
+contracted tensor is a polynomial $T+xT_1+\cdots+x^D T_D$. For $q>D$,
+sum the contracted tensor over $x\in U$. The result is $qT$ because
+$\sum_{x\in U}x^i=0$ for $0<i<q$. This takes $q$ copies of the source.
+If the original degeneration is applied in $b$ tensor factors, using
+\emph{one common parameter} gives degree at most $bD$, so $q>bD$ still
+costs just $q$ copies with a single factor $q$ on the answer. We will
+use this second procedure only a fixed number of times per reduction.
+
+
+\section{Separating products with a shared coordinate}
+
+Call the three groups of variables in a trilinear form its \emph{legs}
+$X,Y,Z$. They represent the entries of the two input arrays and the
+linear functionals extracting the outputs. Write $D_h=\sum_{\ell=1}^h x_\ell y_\ell z_\ell$ and
+$\langle a,b,c\rangle=\sum_{i,j,k}x_{ij}y_{jk}z_{ik}$ on index ranges
+of sizes $a,b,c$. A restriction $T\to gT'$ means three linear
+substitutions giving the scaled tensor on the right. In a bilinear
+algorithm, apply the substitutions on the two inputs, use the algorithm
+for $T$, and apply the transpose of the third substitution to the
+outputs. Restrictions can be tensored with identities, composed, or
+tensored with each other. Scales multiply under composition and tensor
+product. Running the same scaled algorithm on $h$ independent copies
+gives $g(D_h\otimes T')$, with the same scale $g$ on each copy.
+For example, doubling the number of independent evaluations of a
+scaled identity doubles the work, while each answer still carries
+just the original scale. These rules follow by multilinearity. In particular a sum of output
+contributions all carrying the same scale retains it only once.
+
+We use three auxiliary tensors
+\[
+ B_X(t)=\langle1,1,t\rangle,\quad B_Y(t)=\langle t,1,1\rangle,
+ \quad B_Z(t)=\langle1,t,1\rangle.
+\]
+Tensoring with $B_s(t)$ gives $t$ copies sharing leg $s$, with the
+other two legs disjoint. Tensor products of matrix shapes multiply
+the respective dimensions.
+
+\paragraph{Separating copies.} Suppose $h$ tensors share one leg $s$, with
+disjoint variables on the other two. They may interpret the shared
+coordinates in different orders. For integers $B\ge2,T\ge1$, set
+\[
+ \kappa=\lceil\log_B h\rceil,\quad V=T^\kappa,\quad
+ R=(B+T-1)^\kappa.
+\]
+With an extra factor $D_R$ we obtain their independent direct sum,
+tensored with $B_s(V)$ and scaled by $q^{\kappa+1}$, using $q$
+independent evaluations of the whole source. Here
+$q\ge B+T-1$ and $q>\kappa(B-1)^2$.
+
+To prove this, apply (1) on each digit, giving $q^\kappa$
+times $P(B,T)^{\otimes\kappa}$. Put its length-$B$ leg on $s$.
+Index a copy by its $\kappa$ base-$B$ digits $b$. In the convolution
+let $i,j,v$ be the three digit vectors, where $v=i+j$ coordinatewise.
+Use only valid copy labels for $i$ and in copy $b$ keep only $v$ for
+which each entry of $v-b$ belongs to $\{0,\ldots,T-1\}$. Multiply the shared coordinate
+by $x^{\|i\|^2}$ and the two others by
+$x^{\|b\|^2+2b\cdot j}$ and $x^{-2b\cdot v}$, respectively.
+The total exponent is $\|i-b\|^2$. Summing over $x\in U$ isolates
+$i=b$ and contributes $q$. Then $v-b=j$, giving exactly $B_s(V)$.
+All copy-dependent reindexings of the shared variables can now be
+made separately. For $h=1$ this convention uses a redundant sum and
+the same scaling rule.
+
+This is the digit separation of Williams~\cite[Lemma 4.3]{Williams}
+with integral scaling. On each leg the separated dimension is bounded
+by its dimension before applying the convolution restriction
+$D_R\to q^\kappa P(B,T)^{\otimes\kappa}$, since $h\le B^\kappa\le R$
+and $V\le R$.
+
+
+\section{The terminal products}
+
+For the recursion we need one short product algorithm whose arithmetic
+works over an arbitrary commutative ring $R$ with identity. The same
+requirement will apply to a cyclotomic quotient of a polynomial ring
+over $\mathbb Z$.
+
+\begin{lemma}\label{lem:base}
+If $I^8\le S$ and $S\ge1$, the product
+$\langle S,I,S\rangle$ has a circuit of size
+$O(S^2(1+\log S)^5)$ over $R$ using only the literal constants
+$0,1,-1$. There is no scale factor.
+\end{lemma}
+\begin{proof}
+The short product lemma of the companion counting paper
+\cite[Lemma 11]{Counting} covers $I^{250}\le S^{43}$. Here
+$I^{250}\le I^{256}\le S^{32}$ for $I\ge1$, and $I=0$ is trivial.
+The proof uses Coppersmith's partial product~\cite{Cop}. The
+\href{https://github.com/troyjlee/sparse-counting/blob/main/SparseCounting/WideBlock.lean}{formal base circuit}
+also proves the restriction on constants.
+\end{proof}
+
+To see where integrality enters, consider the product of
+$(a,b)$ and $(c,d)^{\mathsf T}$. Using two other rows $(u,0),(v,0)$
+and a second column $(e,f)^{\mathsf T}$, form
+\[
+ \begin{aligned}
+ p_1&=(u+x^2 a)c,& p_2&=v(c-xd),&p_3&=(u-xb)e,\\
+ p_4&=(v+xb)(e+xd),&p_5&=(u+v)(c+e).
+ \end{aligned}
+\]
+Then $p_1+p_2+p_3+p_4-p_5=x^2(ac+bd)$. The degree-two
+coefficients of $x^2p_1,\ldots,x^2p_4$ give $uc,vc,ue,ve$.
+Every coefficient below the one read is zero. Pairing the partial
+product with its transpose and taking tensor powers thus needs only
+truncated polynomial arithmetic. The binary maps that place the
+dense inputs into this partial product act on addresses. Their
+construction puts no characteristic restriction on $R$.
+
+
+\section{Packing trees and their growth}
+
+We use the following version of the packing tree in \cite[Section 6]{Williams}.
+The following tree notation describes the local substitutions needed
+in Section 5. At each internal node $v$, a tensor $T_v$ tensored
+with $B_s(c_v)$ degenerates to a sum of child tensors sharing $s$.
+The contracted polynomial has degree at most one and uses integral
+Laurent maps. Let $z_v$ denote the dimension of its physical output
+leg $Z$, and let $\pi_v$ be the probability of reaching it, with
+$\pi_{\rm root}=1$. If $s=X$ or $Y$, the child dimensions satisfy
+$\sum_i z_i=c_v z_v$ and use probabilities $p_{v,i}=z_i/(c_v z_v)$.
+If $s=Z$, every child has $z_i=z_v$ and we take uniform probabilities.
+Thus $\pi_i=\pi_v p_{v,i}$. The leaves are matrix products
+$\langle a_\ell,1,b_\ell\rangle$. For natural-log entropy
+$\mathcal H(p)=-\sum_i p_i\log p_i$, put
+\[
+ \sigma=\sum_{v:s=Z}\pi_v(\mathcal H(p_v)-\log c_v).
+\]
+
+\paragraph{Claim.} For each $N\ge 2$ there is such a tree rooted at
+$P(N,N)$ with its result leg at $Z$ and
+$\sigma=\frac14\log N+O(1)$, with an absolute error bound.
+
+\paragraph{Local identity.} Let $a,b,v\ge1$, $l=a+b-1$ and $c=l+v$.
+Given a polynomial $U$ of length $a$, take $c$ products of it with
+length-$(b+1)$ polynomials
+\[
+ E_j=P_j-zP_{j+1}+\varepsilon z^b Q_{j-1},\quad 1\le j\le c,
+\]
+using $c+1$ independent $P_j$ of length $b$ and coefficients of a
+polynomial $Q$ of length $a+v-1=c-b$, padded out to $c$. Write
+$W_j=UE_j$. Telescoping gives
+\[
+ \sum_j z^{j-1}W_j = UP_1-z^c UP_{c+1}+\varepsilon z^b UQ .
+\]
+Reading positions $l,\dots,c-1$ and multiplying by $\varepsilon^{-1}$
+gives exactly the $v$ middle coefficients of $UQ$ starting at $a-1$.
+The lowest $l$ coefficients give $UP_1$ modulo $\varepsilon$.
+From an approximation to $UP_j$, subtract $W_j$ and take positions
+$1,\ldots,l$ to recover $UP_{j+1}$ modulo $\varepsilon$.
+All recovered polynomials have degree at most one in $\varepsilon$.
+The two unshared dimensions match because
+$(c+1)b+(a+v-1)=c(b+1)$ and $(c+1)l+v=c(l+1)$.
+The middle coefficient condition $i+j=a-1+k$ reads
+$j=(a-1-i)+k$. Thus this child is $P(a,v)$ with the last two
+legs exchanged and the first one reversed. This reversal only applies
+to the switched child, so defer its physical implementation until the
+child sectors have separate coordinates in Section 5.
+
+\paragraph{Score calculation.} At lengths $(s_X,s_Y,s_Z)$ consider three
+tensors $T_\ell$, each a polynomial product with its result on leg
+$\ell$ and operands of lengths $s_i,s_j$ on the other legs. Its
+physical output dimension is $z_X=z_Y=s_Z$ or $z_Z=s_X+s_Y-1$.
+Start at $(1,1,2)$ with leaves
+$\langle2,1,1\rangle,\langle1,1,2\rangle,\langle1,1,1\rangle$,
+respectively. Incrementing $s_i$ leaves $T_i$ unchanged. For
+$\ell\ne i$ use the identity with $a=s_j,b=s_i,v=s_\ell$ and
+$c=s_X+s_Y+s_Z-1$ using the old lengths. The shared leg is $j$.
+There are $c+1$ children $T_\ell$ and one $T_i$. If $j\ne Z$,
+$z_\ell+z_i=c$ and the new output length is $z_\ell+1$,
+verifying the required sum. If $j=Z$, output lengths all agree.
+
+For a node reached with probability one, its score is its local
+contribution plus the probability-weighted mean of its children's scores.
+Let $V_\ell$ be the score of the tree for $T_\ell$. In this update,
+each changed row of the score vector is replaced by
+$(1-\theta)V_\ell+\theta V_i+g$ where
+\[
+ (\theta,g)=
+ \begin{cases}
+ (z_i/[c(z_\ell+1)],0)& j\ne Z,\\
+ (1/(c+2),\log(1+2/c))& j=Z .
+ \end{cases}
+\]
+Unfold the finite recursion into a tree. From $(N,N,2N)$ apply the
+increments $X,Y,Z,Z$ to arrive at $(N+1,N+1,2N+2)$. Every mixing
+weight in a cycle is $1/(4N)+O(N^{-2})$. Positive gains are
+$1/(2N)+O(N^{-2})$ and occur at row $Y$ on the first increment
+and row $X$ on the second. Each cycle is nonexpansive in the sup
+norm and commutes with adding the same scalar to all three scores.
+
+For clarity, start the cycle on $b=(1/2,1/2,0)$. To first order,
+the two increments of $X,Y$ raise the last row by $1/(8N)$ each
+and give the positive gains above. Each increment of $Z$ lowers
+each of the first two rows by $1/(8N)$. Replacing intermediate scores
+by $b$ in these differences makes $O(N^{-2})$ total error since
+each difference is multiplied by $O(1/N)$. The net change in every
+row is $1/(4N)+O(N^{-2})$. Hence the sequence
+$b+\frac14\log N\,(1,1,1)$ satisfies the recurrence up to summable
+errors. Nonexpansiveness bounds the true scores within $O(1)$ of
+this sequence. The $Z$ row proves the claim. In fact, the
+\href{https://github.com/troyjlee/sparse-counting/blob/main/SparseCounting/WideWindowScoreRate.lean}{formal estimate}
+bounds $|\sigma-\frac14\log N|$ by two for every $N\ge1$.
+
+
+\section{The reduction for a fixed tree}
+
+Fix a tree from Section 4 with root output length $r=2N-1$.
+Let $f$ be its number of internal nodes, and take $M$ through
+sufficiently large multiples of a fixed common denominator of all
+$\pi_v$. Write $m_v=M\pi_v$. Each internal node has
+$h_v=m_v!/\prod_i m_i!$ child words of those exact multiplicities.
+Fix an integer $u\ge2$, put $B=M^u$ and use Section 2 at node $v$
+with
+\[
+ T_v^{\rm len}=
+ \begin{cases} M^{u+1}&s=X,Y,\\ M^{u-1}&s=Z.\end{cases}
+\]
+This gives $\kappa_v,V_v,R_v$ from that section with $h=h_v$ and
+$T=T_v^{\rm len}$. If the maximum arity is $r_*$, then
+$h_v\le r_*^M\le B^M$, so $\kappa_v\le M$ for large $M$.
+We choose $q=\operatorname{poly}(M)$ sufficiently large for all
+interpolations, for instance a power of $2$ or $3$ just above
+$M^{2u+2}$ once $M$ is large enough. Indeed the largest root or
+separator convolution has output length at most $\max(r,B+M^{u+1})$
+and each separator degree is at most $M^{2u+1}$.
+
+Set
+\[
+ E_s=\prod_{v:\,s(v)=s}c_v^{m_v},\qquad
+ H=\prod_v h_v,\qquad Q=r^M\prod_v R_v,\qquad L_0=Qq^{2f},
+\]
+where products without an explicit range use internal nodes. Put
+\[
+ A=\prod_\ell a_\ell^{m_\ell}\prod_{s(v)=Y} V_v,\qquad
+ C=\prod_\ell b_\ell^{m_\ell}\prod_{s(v)=X} V_v,\qquad
+ W=\prod_{s(v)=Z}V_v.
+\]
+
+The resulting exact restriction over $A_q$ is
+\[
+ D_{L_0}\otimes \langle E_Y,E_Z,E_X\rangle
+ \longrightarrow q^{e_1}D_H\otimes\langle A,W,C\rangle,\qquad
+ e_1=M+\sum_v\kappa_v+2f .                                      \tag{2}
+\]
+Indeed $D_Q$ contains $M$ factors $D_r$ and the $D_{R_v}$.
+The matrix shape on the left supplies all $B_{s(v)}(c_v^{m_v})$.
+Use (1) on the root factors, incurring scale $q^M$. Then process
+each node after its parent as in \cite[Section 5.1]{Williams}.
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt,topsep=4pt]
+\item Apply the local substitution on $m_v$ copies with a shared parameter.
+  The contracted degree is at most $m_v$. Summing over $U$ takes
+  $q$ copies and gives scale $q$.
+\item On the two disjoint legs retain child words of counts $m_i$.
+  These words label $h_v$ sectors, still sharing a common leg.
+\item Section 2 separates the sectors, using $D_{R_v}$, a further $q$
+  copies, and scale $q^{\kappa_v+1}$. Within each independent sector
+  reorder positions and perform the required coordinate reversals.
+  The resulting copies have identical child tensors with powers $m_i$,
+  and retain $B_{s(v)}(V_v)$.
+\end{enumerate}
+Each step acts identically on all previously separated copies.
+In composing the reductions, the extra $q$ copies needed for a step
+are supplied by an unused factor $D_q$ on the source. This yields
+$2f$ such factors overall. Composing already extracted restrictions
+avoids any assumption that a product of Laurent substitutions is
+jointly regular in all the parameters. The target factors now
+multiply to the stated dimensions in (2).
+
+The linear maps, in either direction with the appropriate transpose,
+cost at most the corresponding source leg length times
+$\operatorname{poly}(M)$. To see this, do each tensor factor on
+one axis at a time. Local maps have fixed dimensions. All short
+interpolation axes have polynomial length. There are $O(M)$ axis
+changes since the tree is fixed. All other operations are restrictions,
+permutations, diagonal scalings, or sums across evaluations. The
+temporary array for a leg fits within its source size for each
+evaluation tuple, by the dimension checks in Sections 2 and 4.
+The tuples themselves number $q^{2f}$, already included in $L_0$.
+This accounts for additions and multiplication by constants in
+the transforms.
+
+\paragraph{Area and width.} Write
+\[
+ E=E_XE_Y,\quad I=E_Z^2,\quad F=AC,\quad J=W^2,\qquad
+ h_{\rm in}=\sum_{s(v)\ne Z}\pi_v\mathcal H(p_v),\quad
+ h_{\rm out}=\sum_{s(v)=Z}\pi_v\mathcal H(p_v).
+\]
+Then
+\[
+ 1\le \frac{QE}{HF}\le\operatorname{poly}(M),\qquad
+ \log(F/E)=M(\log r+h_{\rm in}/u)+O(\log M),                    \tag{3}
+\]
+\[
+ \log(J/I)=2M(\sigma-h_{\rm out}/u)+O(\log M).                   \tag{4}
+\]
+For an input-shared node,
+\[
+ \frac{(c_v z_v)^{m_v}}{h_v\prod_i z_i^{m_i}}
+ =\left(h_v\prod_i p_{v,i}^{m_i}\right)^{-1}.
+\]
+The denominator on the right is the probability of the indicated
+type in $m_v$ draws. It is maximal among all types. Indeed, for
+integers $m,n\ge0$ the inequality $m!\,m^n\le n!\,m^m$ follows by
+comparing the factors between $m!$ and $n!$, with $0^0=1$. Apply it
+coordinate by coordinate to the counts $m_i$ and the counts of any
+other type. There are at most $(M+1)^{r_*}$ types. Thus the reciprocal
+lies between one and a polynomial in $M$. This argument also gives
+$\log h_v=m_v\mathcal H(p_v)+O(\log M)$ for every node. For an output-shared node
+$z_v^{m_v}=\prod_i z_i^{m_i}$. Multiplying cancels internal factors,
+so
+\[
+ D=\frac{r^M E}{\prod_\ell (a_\ell b_\ell)^{m_\ell}
+                     \prod_{s(v)\ne Z}h_v}
+ \quad\text{satisfies}\quad 1\le D\le\operatorname{poly}(M).
+\]
+Now $QE/(HF)$ is $D$ times all ratios $R_v/V_v$ for shared
+inputs and $R_v/h_v$ for shared outputs. The former lie between
+$1$ and $(1+1/M)^M$, and the latter between $1$ and
+$B(1+1/M)^M$. Moreover
+$\log V_v=(1\pm1/u)\log h_v+O(\log M)$, with a plus for shared
+inputs, and $\log h_v=M\pi_v\mathcal H(p_v)+O(\log M)$.
+Substitution into $F/E$ and $J/I$ gives the two logarithmic slopes.
+
+
+\section{Symmetrization and recursion}
+
+Choose $N$ large enough that $2\sigma/\log r>\alpha$, possible
+by Section 4. Fix $u$ large enough that
+\[
+ a=\log r+h_{\rm in}/u,\qquad b=\min\{a,2(\sigma-h_{\rm out}/u)\}
+ \quad\text{satisfy}\quad b/a>\alpha .
+\]
+Both are positive. All these choices are independent of $n$.
+
+Tensor (2) with its input-exchanged version. Set
+\[
+ h=H^2,\quad \lambda=\lfloor F/E\rfloor,\quad
+ \mu=\min\{\lambda,\lfloor J/I\rfloor\},\quad
+ \rho=\lceil L_0^2/h\rceil .
+\]
+For large $M$, $\log\lambda=aM+O(\log M)$,
+$\log\mu=bM+O(\log M)$, and (3) gives
+\[
+ \lambda^2\le \rho\le\lambda^2\operatorname{poly}(M).
+\]
+The target shape $\langle F,J,F\rangle$ can be restricted to
+$\langle E\lambda,I\mu,E\lambda\rangle$.
+Pad the source copy count from $L_0^2$ to $h\rho$.
+Set $S$ to be the smallest positive multiple of $E$ at least
+$\max(2^M,I^8)$, and tensor both sides with
+$\langle S/E,1,S/E\rangle$. With
+$K=\langle S,I,S\rangle$ and $V=\langle\lambda,\mu,\lambda\rangle$
+we have the restriction
+\[
+ D_{h\rho}\otimes K\ \longrightarrow\
+ q^{2e_1}D_h\otimes K\otimes V .                                 \tag{5}
+\]
+The same array bound as for (2) gives at most
+$h\rho S^2\operatorname{poly}(M)$ operations for the transforms.
+Indeed the two factors can be applied on separate axes and the
+widening simply replicates their coordinates. The source input legs
+have length $h\rho SI\le h\rho S^2$.
+
+Take a fixed positive integer $k$. Use (5) $k$ times to compute
+$h$ copies of $K\otimes V^{\otimes k}$ from $h\rho^k$ copies of $K$.
+At the first step tensor (5) by $V^{\otimes(k-1)}$. Its source has
+$\rho$ groups of $h$ copies, each requiring the same construction at
+depth $k-1$. All groups receive the same scale. Each superposed leg
+of the remaining $V$ factors has dimension at most $\lambda^{2(k-1)}$.
+The linear cost at level $i$, starting at $i=0$, is bounded by
+\[
+ \rho^i h\rho S^2\lambda^{2(k-1-i)}\operatorname{poly}(M)
+ \le h\rho^k S^2\operatorname{poly}(M)
+\]
+since $\mu\le\lambda$ and $\lambda^2\le\rho$. Apply
+\cref{lem:base} at each leaf, using $I^8\le S$. The cost per leaf
+is $S^2\operatorname{poly}(M)$ because
+$\log S=\max(M\log 2,8\log I,\log E)+O(1)$. There is no additional
+scale at the leaves.
+
+Arrange the $h=H^2$ resulting products in an $H\times H$ block
+grid. Each left input strip is reused along a block row and each
+right input strip down a block column. This yields one product of
+side and width
+\[
+ n_M=HS\lambda^k,\qquad m_M=I\mu^k
+\]
+scaled by $q^e$, with
+\[
+                   e=2ke_1=O(M).
+\]
+The scale is common to all blocks, since each leaf is used linearly
+during recovery. The total cost over $A_q$ is bounded by
+\[
+ h\rho^k S^2\operatorname{poly}(M)
+ = n_M^2(\rho/\lambda^2)^k\operatorname{poly}(M)
+ = n_M^2\operatorname{poly}(M).                                  \tag{6}
+\]
+
+Put $\log(HS)=cM+O(\log M)$ and $\log I=dM$, where $c,d$
+are fixed independently of $k$. Then $\log m_M/\log n_M$ tends to
+$(d+kb)/(c+ka)$ as $M$ grows. Choose fixed $k$ sufficiently large
+that this limit exceeds $\alpha$. For all large admissible $M$ we
+therefore have $m_M\ge n_M^\alpha$. The leading term
+$\log n_M=(c+ka)M+O(\log M)$ also gives
+$n_{M+\Delta}/n_M\le\operatorname{poly}(M)$ for the fixed denominator
+step $\Delta$. For any large $n$ take the first sufficiently large
+admissible $M$ with $n_M\ge n$. Its predecessor has side below $n$,
+so $M=\Theta(\log n)$ and $n_M\le n\operatorname{polylog} n$.
+Padding and restriction finish the two scaled algorithms. Bounded
+sizes can use schoolbook multiplication.
+
+
+\section{Returning to the coefficient ring}
+
+Choose $q_2$ and $q_3$ to be the smallest powers of two and three,
+respectively, strictly larger than $M^{2u+2}$. Both are polynomial
+in $M$. The copy counts and auxiliary rings depend on this choice.
+The dimensions $n_M,m_M$ agree. Each entry $x$ is computed as
+$q_2^{e_2}x=2^a x$ in one run and $q_3^{e_3}x=3^b x$ in the other.
+Since $e_i=O(M)$, we have $a,b=O(M\log M)$.
+
+\paragraph{Redundant coordinates.}
+For $q=p^{k+1}$ put $l=p^k$ and represent an element of
+$R[t]/(\Phi_q)$ by a vector $v$ of length $q$, with value
+$\sum_{i=0}^{q-1}v_i t^i$. Addition takes $q$ gates, and cyclic
+convolution takes at most $2q^2$ since $t^q=1$ in the quotient.
+The element $t$ itself is available as a coordinate vector of zeros
+and a one. This representation is deliberately redundant.
+
+\newpage
+\noindent If the value of $v$ is the scalar $x$, then
+\[
+                              x=v_0-v_{q-l}.
+\]
+Indeed, multiply $\sum_i v_i t^i-x$ by $1-t^l$. The result is
+divisible by $1-t^q$ because $(1-t^l)\Phi_q=1-t^q$. Its constant
+coefficient after cyclic reduction is $v_0-x-v_{q-l}$, which
+must vanish. This works for every representative, including when
+the characteristic divides $q$.
+
+\paragraph{A circuit for removing both scales.}
+First suppose $2^a x$ and $3x$ are available. When $a=0$ we are done.
+Otherwise double $3x$ once and use induction with $2x$ as the
+unknown to obtain $2x$ from $2^{a-1}(2x)$ and $3(2x)$. Compute
+$3x-2x$ with one multiplication by $-1$ and one addition. The cost
+is at most $3a$ gates.
+
+Now suppose we have $2^a x$ and $3^b x$. If $b>0$, triple the first
+value at cost two and apply induction on $b$ to recover $3x$ from
+$2^a(3x)$ and $3^{b-1}(3x)$. Apply the first procedure. When $b=0$
+the second input is already $x$. The total cost per entry is at most
+$(2+3a)b$. For example, $64x$ and $27x$ determine $x$ since
+$-8\cdot64+19\cdot27=1$. Both scales can be zero divisors in the
+same ring.
+
+\paragraph{One program for all rings.}
+Perform both computations in the polynomial ring over $\mathbb Z$
+on the input variables. The cyclic simulation and scale removal
+cost at most a polynomial in $M$ per auxiliary operation or output
+entry. Equation~(6) and $M=\Theta(\log n)$ give the stated gate
+bound. A gate computing a polynomial can serve every later use of
+that polynomial. Select the $n^2$ output wires in this computation.
+Evaluation at any two input matrices over any commutative ring
+with identity is a ring homomorphism. It preserves every gate and
+therefore every selected output. This proves \cref{thm:main}.
+
+\section*{Formal verification and AI use}
+
+The public declaration
+\href{https://github.com/troyjlee/sparse-counting/blob/main/SparseCounting/WideTheorem.lean}{\texttt{SparseCounting.rectangular\_ring\_program}}
+chooses the gate list and all output wires before quantifying over
+the ring and the inputs. The
+\href{https://github.com/troyjlee/sparse-counting/blob/main/FORMALIZATION.md\#rectangular-products-below-one-half}{proof guide}
+links the modules for the interpolation identities, the transformation
+costs, the tree and the rounding estimates. The
+\href{https://github.com/troyjlee/sparse-counting/blob/main/checks/check_ring_lift.py}{independent tests}
+include small products over rings with zero divisors.
+
+AI systems contributed to developing the mathematical arguments,
+writing the Lean proofs and drafting this exposition. Lean checks
+the formal theorem. This working draft presents the argument in
+mathematical notation and remains open to review.
+
+\begingroup\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+\bibitem{Cop} D. Coppersmith.
+\href{https://doi.org/10.1137/0211037}{Rapid Multiplication of Rectangular Matrices}.
+SIAM J. Comput. 11(3), 1982.
+\bibitem{Pass} R. Pass.
+\href{https://arxiv.org/abs/2610.28627}{Matrix Multiplication from Polynomial Packings: A Constructive and Elementary Proof of $\omega\le 9/4$}.
+Preprint, October 2026.
+\bibitem{Counting}
+\href{https://github.com/troyjlee/sparse-counting/blob/main/output/pdf/sparse-counting.pdf}{Sparse probabilistic polynomials for counting}.
+Companion working draft, December 17, 2026.
+\bibitem{Williams} R. Williams.
+\href{https://people.csail.mit.edu/rrw/ai-findings/rect-mm.pdf}{A Quasi-Linear Time Algorithm for Rectangular Matrix Multiplication}.
+Manuscript, December 13, 2026.
+\end{thebibliography}
+\endgroup
+\end{document}

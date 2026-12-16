@@ -1,0 +1,38 @@
+name = "SpectralCounting"
+version = "0.1.0"
+defaultTargets = ["SpectralCounting", "SpectralChecks"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "d13f23b723b8a846827a245b89c10fc7d3f11612"
+
+[[lean_lib]]
+name = "OAI"
+srcDir = ".lake/packages/openai-math/lean"
+[lean_lib.leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "SparseCounting"
+srcDir = ".."
+[lean_lib.leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "SpectralCounting"
+[lean_lib.leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "SpectralChecks"
+[lean_lib.leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "Lemmata"
+srcDir = ".lake/packages/lemmata/lean"
+
+[[lean_lib]]
+name = "FixedPointTheorems"
+srcDir = ".lake/packages/fixed-point-theorems"

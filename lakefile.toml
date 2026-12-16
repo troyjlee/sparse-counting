@@ -1,0 +1,19 @@
+name = "SparseCounting"
+version = "0.1.0"
+description = "Sparse probabilistic polynomials for counting and their applications"
+defaultTargets = ["SparseCounting", "SparseCountingChecks"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "065356127b1dc0016f66b7283ce0ce2c4055aa55"
+
+[[lean_lib]]
+name = "SparseCounting"
+[lean_lib.leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "SparseCountingChecks"
+[lean_lib.leanOptions]
+autoImplicit = false

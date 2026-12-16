@@ -1,0 +1,960 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,top=1.04in,bottom=1.03in,left=1.03in,right=1.03in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype,graphicx,xcolor,fancyhdr,booktabs,enumitem}
+\definecolor{ink}{HTML}{153146}
+\definecolor{teal}{HTML}{00645F}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Sparse probabilistic polynomials for counting},pdfauthor={}}
+\usepackage[capitalize,noabbrev,nameinlink]{cleveref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\itshape Sparse probabilistic polynomials for counting}
+\fancyhead[R]{\small\color{teal} Working draft}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Maj}{\mathsf{MAJ}}
+\newcommand{\AM}{\mathsf{AM}^{\mathrm{cc}}}
+\newcommand{\coAM}{\mathsf{coAM}^{\mathrm{cc}}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\sg}{\sigma}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\weight}[1]{\lvert #1\rvert}
+\newcommand{\Pow}{\mathcal P_p}
+\setlist{nosep}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\large\sffamily\color{teal}Working draft \enspace$\cdot$\enspace 17 December 2026}\par
+\vspace{9pt}
+{\LARGE\bfseries\color{ink}Sparse probabilistic polynomials for counting\par}
+\end{center}
+
+\begin{abstract}
+Over every fixed prime field, we construct probabilistic polynomials that recover
+all the indicators of the Hamming weight of an $n$-bit input simultaneously.
+At pointwise error $2^{-A}$, their degree and the logarithm of their total
+number of monomials are both $O_p(\sqrt{nA})$. Both orders are necessary
+even for majority. We also determine the cost of recovering the weight
+modulo a power of the characteristic. The construction separates multiples
+of a growing power of $p$ from the remainders, then raises the place values
+of the remainders. It yields tight error-dependent rank estimates for Walsh
+matrices in fixed odd characteristic and an $\Omega(\sqrt n)$ public-coin
+Arthur--Merlin lower bound for majority of coordinatewise ANDs.
+The application to nearest neighbors uses a short matrix product.
+A companion proof extends the circuit bound to inner dimension
+$n^\alpha$ for every fixed $\alpha<1/2$ over every commutative
+ring with identity.
+\end{abstract}
+
+\section{Counting with few monomials}
+Let $S=\sum_{i=1}^n z_i$ for $z\in\{0,1\}^n$. A probabilistic polynomial
+is a distribution on polynomials. The error is the maximum failure
+probability over fixed inputs. We measure degree and sparsity in the
+worst realization, after multilinearizing in the $0,1$ variables. With
+several outputs we add their numbers of monomials and take their
+maximum degree. All logarithms are base two except $\ln$.
+
+Alman and Williams \cite[Theorem 1.2]{AW} gave probabilistic polynomials
+of degree $O(\sqrt{nA})$ for every symmetric Boolean function at error
+$2^{-A}$. Counting all monomials allowed by that degree gives a bound
+of $2^{O(\sqrt{nA}\log(2+n/A))}$ on sparsity. Our question is whether the
+logarithmic factor in the exponent is necessary in fixed characteristic.
+
+\begin{theorem}[Counting]\label{thm:count}
+Fix a prime $p$, including $p=2$. For $1\le A\le n$ there is a joint
+distribution on $P_0,\ldots,P_n$ over $\F_p$ such that, for each $z$,
+\[
+ \Pr\big[P_j(z)=\one\{S=j\}\text{ for all }0\le j\le n\big]\ge 1-2^{-A}.
+\]
+The degree is $O_p(\sqrt{nA})$ and the total sparsity is
+$2^{O_p(\sqrt{nA})}$. A sample can be expanded in expected time
+$2^{O_p(\sqrt{nA})}$.
+\end{theorem}
+
+A linear combination of the outputs gives any field-valued function
+of $S$, including over an extension field. A single choice of the
+polynomials serves all these functions on the same good event.
+For $\log 3\le A\le n$, majority requires degree and log-sparsity
+$\Omega(\sqrt{nA})$ over every field. We give the restriction argument
+in \cref{sec:lower}, following the approach of Alman, Chattopadhyay
+and Williams \cite{ACW}.
+
+\begin{theorem}[Residues]\label{thm:res}
+Let $q\ge p$ be a power of $p$. Put $H=\sqrt{nA}$ and $d=\min(q,H)$.
+The simultaneous indicators of $S\bmod q$ admit pointwise error $2^{-A}$
+with degree $O_p(d)$ and total log-sparsity
+\[
+                   O_p\big(d(1+\log(H/d))\big).
+\]
+Both orders are sharp for $\log 3\le A\le n$.
+\end{theorem}
+
+For $q\ll H$, the saving matters in reductions. In particular we can
+take $q$ comparable to $\gamma H$ so that each residue leaves only
+$O(1/\gamma)$ possible weights inside a typical interval of length
+$O(H)$. The log-sparsity can be made smaller than any prescribed
+positive constant times $H$ by decreasing $\gamma$.
+
+\paragraph{Applications and context.}
+Write $W_n(x,y)=(-1)^{\sum_i x_i y_i}$ on pairs of $n$-bit strings.
+Each monomial becomes a rank-one matrix under $z_i=x_i y_i$.
+Kominers and Thaler \cite[Proposition 1.3]{KT} obtain a log-rank
+upper bound of $\sqrt n\,2^{O_p(\log^* n)}$ at one percent error
+in fixed odd characteristic. Our bound is $O_p(\sqrt{nA})$ at error
+$2^{-A}$. Combined with the Fourier rigidity inequality of
+Williams \cite[Theorem 1]{RW}, this determines the order of the
+optimal log-rank. The counting argument uses elementary algebra and
+probability. The rank and communication lower bounds use the Fourier
+theorem, for which the accompanying Lean project supplies a proof.
+
+The nearest-neighbor algorithm in \cref{sec:batch} uses a short product
+over $\mathbb F_2$. \Cref{sec:short} gives the construction over
+commutative rings with identity, including the cost of building its
+tables. \Cref{sec:wide} explains how to use that circuit as the base
+case of a recursion for larger inner dimensions.
+
+\section{Storing the count as a list of integers}\label{sec:split}
+
+Pad the input with zeros to a power of two $N$, where $n\le N<2n$.
+Choose a cutoff $T\ge 2^{12}$. At length $s=2^k\le T$, store just
+the ordinary count. At a larger length put
+\[
+ b=2^{\lceil k/2\rceil},\qquad K=s/b,\qquad
+ M=p^{\lceil (\log_p s)/16\rceil}.
+\]
+Partition into $K$ blocks of length $b$. Use the same list construction
+on every block. For position $j$ let $V_{ij}$ be the integer stored
+by block $i$ and $R_{ij}=V_{ij}\bmod M$ its ordinary remainder.
+Replace the column of $K$ values by two entries
+\begin{equation}\label{eq:split}
+        H_j=\sum_i(V_{ij}-R_{ij}),\qquad L_j=M\sum_i R_{ij}.
+\end{equation}
+Both entries are divisible by $M$. The sum of the original column
+is $H_j+L_j/M$. Thus, starting with weight one at the leaves, give
+these two entries weights $a_j$ and $a_j/M$ if the child entry had
+weight $a_j$. The count is the rational linear combination of the
+stored integers with these weights. Division takes place in a lookup
+on integers. It never requires inverting $p$ in the field.
+
+\begin{center}
+\includegraphics[width=.95\linewidth]{split.pdf}
+\end{center}
+The diagram illustrates one split with $M=3$. Repeating the high
+choice at every step gives one distinguished entry of weight one.
+If only the residue of $S$ is needed we can read that entry modulo
+$q$ and read the others exactly. The list length $J_s$ is at most
+$2k$ for $k\ge1$, since at most $\lceil\log k\rceil$ halvings of
+$k$ rounded up are needed to reach one.
+
+
+\subsection{The cost of a digit}
+Write $\Pow=\{1,p,p^2,\ldots\}$ and $D_w(v)=\lfloor v/w\rfloor\bmod p$
+for $w\in\Pow$ and $v\in\N$. We regard a digit either as an ordinary
+integer in $[0,p-1]$ or as its image in $\F_p$.
+
+\begin{lemma}\label{lem:digit}
+Every stored integer $V$ has an exact polynomial for $D_w(V)$ of degree
+at most $w$ and log-sparsity at most $C_p w\log(2T)$. Here and below
+the logarithm of a zero monomial count is taken to be zero.
+\end{lemma}
+
+\begin{proof}
+Over $\F_p$, the identity $(1+u)^d=1+u^d$ for $d\in\Pow$ implies
+\[
+ (1+u)^v=\prod_{d\in\Pow}(1+u^d)^{D_d(v)},\qquad
+ [u^w]\,(1+u)^v=D_w(v).
+\]
+The coefficient follows by uniqueness of base-$p$ expansion.
+At a leaf use $[u^w]\prod_i(1+uz_i)$, with at most $s^w$ terms.
+At any node if $w>s$ we can use exact multilinear interpolation with
+at most $2^s$ terms.
+
+Fix $j$ in \eqref{eq:split} and write $D_{id}=D_d(V_{ij})$.
+The new series factor as
+\begin{equation}\label{eq:factors}
+ (1+u)^{H_j}=\prod_i\prod_{d\ge M}(1+u^d)^{D_{id}},\qquad
+ (1+u)^{L_j}=\prod_i\prod_{d<M}(1+u^{Md})^{D_{id}},
+\end{equation}
+where $d$ ranges over $\Pow$. In either case the new position $e_d$
+is at least $\max(M,d)$. A selection of order $\ell$ in $u^{e_d}$
+contributes $\binom{D_{id}}{\ell}$. For $\ell<p$ this is a polynomial
+of degree $\ell$ in $D_{id}$, since $\ell!$ is invertible. For $\ell\ge p$
+it vanishes. In a term of order $w$,
+\begin{equation}\label{eq:budget}
+       \sum_{i,d}d\ell_{id}\le \sum_{i,d} e_d\ell_{id}=w,
+       \qquad \sum_{i,d}\ell_{id}\le w/M.
+\end{equation}
+The first inequality bounds the degree by $w$. If the child
+log-sparsity per place value is at most $C_b$, the log-sparsity of
+each product is at most $C_bw+O_p(w/M)$ by expanding the binomials.
+There are at most $K(1+\log_p s)$ relevant factors for $w\le s$.
+A list of $\lfloor w/M\rfloor$ factor indices, allowing repetitions
+and blanks, describes every choice. Summing products therefore adds
+$O_p(w\log(2s)/M)$ to log-sparsity. Per unit of place value the
+increase is at most $O_p((1+k)2^{-k/16})$. Even summing over
+\emph{all} positive integers $k$ gives a bounded increase. This
+proves the lemma.
+\end{proof}
+
+\subsection{The cost of decoding the remainders}
+First consider independent Bernoulli-$\theta$ inputs, leaving the padding
+fixed. For each stored variable $V$ choose a number $\sigma(V)$
+independent of $\theta$ satisfying
+\[
+     \E e^{t(V-\E V)}\le e^{t^2\sigma(V)^2/2}
+           \quad(t\in\mathbb R).
+\]
+Then $\Var(V)\le\sigma(V)^2$. We may add such parameters for arbitrary
+sums by H\"older's inequality, with weights proportional to the parameters.
+For independent sums we may add their squares. A variable in an interval
+of length $D$ permits $D/2$ by Hoeffding's lemma.
+
+Use $\sqrt s$ at a leaf. Given the common child bounds $\sigma_j$,
+use
+\begin{equation}\label{eq:sigma}
+ \sigma(H_j)=\sqrt K(\sigma_j+M),\qquad
+ \sigma(L_j)=\sqrt K M^2 .
+\end{equation}
+Indeed the remainders are in $[0,M-1]$, and blocks are independent.
+The same bounds apply to any partial sum of the blocks in
+\eqref{eq:split}. Start each leaf with label zero. Let $H_j$ retain
+the child label and give $L_j$ the label $k=\log s$. Only the
+distinguished entry, indexed by $0$, has label zero. At most $2h$
+entries have any given label $h>0$, since that label is created at
+length $2^h$ and only one successor retains it.
+
+\begin{lemma}\label{lem:scale}
+At the root, with $h_j$ denoting the label of position $j$,
+\[
+   \sigma_0=O_p(\sqrt N),\qquad
+   \sum_{j\ne0}\sigma_j\sqrt{1+h_j}=O_p(T^{-1/16}\sqrt N).
+\]
+\end{lemma}
+\begin{proof}
+Normalize each left side by the square root of the current length.
+As $Kb=s$, the inherited part for $H_j$ is unchanged. The new
+contributions together are bounded at this step by
+\[
+ O\!\left(\frac{J_b\sqrt{1+k}\,(M+M^2)}{\sqrt b}\right)
+                 =O_p\big((1+k)^{3/2}2^{-k/8}\big).
+\]
+The sum over $k>\log T$ is $O_p(T^{-1/16})$. The initial normalized
+values are one and zero respectively.
+\end{proof}
+
+\section{From independent bits to a fixed input}\label{sec:pointwise}
+Assume $N>T$ and fix any $z$ of weight $u$. Put $\theta=u/n$.
+Randomly permute the $n$ real inputs before padding. Let $\mu_j(t)$
+be the mean of the $j$th root entry on independent Bernoulli-$t$
+bits, with the same padding. Write $\phi(t)=\arcsin\sqrt{t}$.
+
+\begin{lemma}\label{lem:center}
+Draw $m\ge1$ positions uniformly with replacement from the original
+input. Let $\widehat\theta$ be the fraction of sampled bits equal to one.
+There is an absolute constant $C$ such that, with probability at least
+$1-2^{-A-1}$, all root entries lie in their respective intervals
+\begin{equation}\label{eq:window}
+ |V_j-\mu_j(\widehat\theta)|\le r_j,\qquad
+ r_j=C\sigma_j\left(\sqrt{A+h_j}+\sqrt{nA/m}\right).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+First we show
+\begin{equation}\label{eq:perm}
+     \Pr[|V_j-\mu_j(\theta)|>r\sigma_j]\le800e^{-r^2/32}.
+\end{equation}
+Divide the root blocks into four equal groups. Each partial sum
+depends on $a\le N/4\le n/2$ real inputs. On those positions the
+permuted distribution is dominated by $100$ times the independent
+distribution of parameter $\theta$. Indeed for $0<\theta<1$ the
+ratio at a pattern of weight $v$ is
+\[
+ \frac{\Pr[\mathrm{Bin}(n-a,\theta)=u-v]}
+      {\Pr[\mathrm{Bin}(n,\theta)=u]} .
+\]
+Set $b_0=n\theta(1-\theta)$ and $b_1=(n-a)\theta(1-\theta)\ge b_0/2$.
+The denominator is a modal probability, at least
+$3/(16\sqrt{b_0}+8)$ by Chebyshev on an interval of radius two
+standard deviations. The numerator by Fourier inversion is at most
+\[
+ \frac1{2\pi}\int_{-\pi}^\pi
+      |1-\theta+\theta e^{ix}|^{n-a}\,dx
+ \le \frac1{2\pi}\int_{-\pi}^\pi e^{-2b_1 x^2/\pi^2}\,dx
+ \le \min(1,2/\sqrt{b_1}).
+\]
+Here the squared modulus equals $1-4\theta(1-\theta)\sin^2(x/2)$.
+The ratio bound follows. For $\theta=0,1$ both laws are deterministic.
+Apply the independent tail bound from \eqref{eq:sigma} to each partial
+sum at radius $r\sigma_j/4$. The four independent-law means sum to
+$\mu_j(\theta)$, proving \eqref{eq:perm} by a union bound.
+
+To replace the unknown center, differentiate the product measure at
+$0<t<1$. Cauchy--Schwarz and $\Var_t(S)=nt(1-t)$ give
+\[
+  \mu_j'(t)=\frac{\Cov_t(V_j,S)}{t(1-t)},\qquad
+  \left|\frac{d\mu_j}{d\phi}\right|\le2\sqrt n\,\sigma_j .
+\]
+The resulting Lipschitz bound extends to the endpoints. The sample
+satisfies
+\[
+ \Pr[|\phi(\widehat\theta)-\phi(\theta)|>r]\le 2e^{-mr^2}.
+\]
+Indeed the binomial Chernoff exponent on either side is $mD(t\Vert\theta)$
+in natural units. Jensen's inequality gives
+\[
+ D(t\Vert\theta)\ge -2\ln\!\left(\sqrt{t\theta}+
+       \sqrt{(1-t)(1-\theta)}\right)
+       =-2\ln\cos(\phi(t)-\phi(\theta))
+       \ge(\phi(t)-\phi(\theta))^2.
+\]
+For the last step integrate $\tan x\ge x$ for $x\ge0$ up to $\pi/2$.
+Use the sample bound once at $10\sqrt{A/m}$ and \eqref{eq:perm}
+at $40\sqrt{A+h_j}$ for each position. The sum of the failure bounds
+is at most $2^{-A-1}$ using the multiplicity bound on labels.
+Thus $C=100$ suffices.
+\end{proof}
+
+
+\section{Decoding and sparsity}\label{sec:decode}
+For a power $Q$ of $p$, the indicator of a prescribed residue of $V_j$
+modulo $Q$ is the product over $d\in\Pow$, $d<Q$, of
+$1-(D_d(V_j)-a_d)^{p-1}$, where $a_d$ is the prescribed digit.
+By \cref{lem:digit} this costs degree at most $(p-1)\sum_{d<Q}d=Q-1$
+and log-sparsity $O_p(Q\log(2T))$.
+
+Condition temporarily on a proposed sample count. Each interval in
+\eqref{eq:window} is then fixed. If $r_j<1/2$ it contains at most one
+integer, so use a constant guess. Otherwise choose the smallest power
+$Q_j$ of $p$ strictly above $2r_j$. The residue identifies the integer
+uniquely in the interval and $Q_j=O_p(r_j)$. Assign an arbitrary fixed
+answer to inconsistent tuples. If $D$ is the sum of the moduli used,
+excluding constant guesses, one product per tuple of residues gives
+degree at most $D$ and total log-sparsity $O_p(D\log(2T))$. Indeed each
+product goes to just one output, and $\sum_j\log Q_j\le D$.
+
+Compute the simultaneous sample-count indicators by recursion, with
+fresh coins. Multiply the output vector of each branch by its sample
+indicator and sum over branches. If the sample table has total sparsity
+$S'$ and degree $d'$, the combined sparsity is at most
+$S'2^{O_p(D\log(2T))}$, with degree at most $d'+D$, taking the worst
+$D$ over branches. Identifying repeated sample variables preserves both
+upper bounds. With correct sample indicators only the true branch
+contributes. Conditional on any list of sampled positions, their bits
+form a fixed input to the recursive guarantee.
+
+\begin{proof}[Proof of \cref{thm:count}]
+Round $A$ up and fix $T=2^{12}$. Induct on $n$, allowing all integer
+$A\ge1$. Use exact interpolation if $A\ge n$ or $n\le T$. Otherwise
+take $m=\lfloor n/64\rfloor$ and put $B=A+1$. Apply \cref{lem:center}
+with accuracy $B$ and $C=100$, and use the same accuracy in the
+recursive call on the sample.
+
+We can avoid computing the means in \eqref{eq:window}. Draw independent
+$Y_1,\ldots,Y_n$ uniformly from $\{1,\ldots,m\}$, independently of the
+permutation and sample. For a proposed sample count $h$, run
+\eqref{eq:split} on the padded word $([Y_i\le h])_{i=1}^n$ to obtain
+integer centers $W_j(h)$. Conditional on the actual sample, at its true
+count $h$ this is a product input of bias $h/m$. By the subgaussian
+bound and the label multiplicities,
+\[
+ \Pr\big[\exists j:\ |W_j(h)-\mu_j(h/m)|>
+       16\sigma_j\sqrt{B+h_j}\big]
+ \le 2e^{-8B}\sum_j e^{-8h_j}\le4e^{-8B}\le 2^{-B-1}.
+\]
+The same $Y_i$ serve all branches. Only the true branch must succeed.
+Thus twice the radii $r_j$ in \eqref{eq:window} suffice around the
+integer centers. The combined failure probability is at most
+$2\cdot 2^{-B-1}+2^{-B}=2^{-A}$, including the recursive call.
+
+All window parameters can use integer arithmetic. Put
+$u(x)=1+\lfloor\sqrt x\rfloor$. Compute $U_j$ by rounding each scale
+up with $u$, using $u(s)$ at a leaf and $u(K(U_j+M)^2)$ and
+$u(KM^4)$ at a split. Then $\sigma_j\le U_j\le2\sigma_j$ by induction,
+since the unit rounding loss on the high branch is at most $\sqrt K M$.
+As $m\ge n/128$, the integer radius $2600 U_j u(B+h_j)$ lies between
+$2r_j$ and $104r_j$. Hence \cref{lem:scale} gives
+$D=O_p(\sqrt{nA})$. The degree and total log-sparsity obey the same
+additive recurrence with one recursive cost on $m$ bits. It closes since
+$\sqrt{mB}\le\sqrt{2/64}\sqrt{nA}$.
+
+To expand a slot modulo $Q$, keep all $Q$ residue indicators as
+multilinear polynomials. Scan the children using cyclic convolution.
+Each child contributes $v-(v\bmod M)$ or $M(v\bmod M)$, both determined
+modulo $Q$ by $v\bmod Q$ since $M$ and $Q$ are powers of $p$. At a
+leaf scan the bits by ordinary addition modulo $Q$. Collect equal
+monomials after each step. Every partial sum is the same slot with
+all unprocessed blocks set to zero. By uniqueness of multilinear
+representation, the residue bound above therefore limits each
+intermediate polynomial to $2^{O_p(Q)}$ terms. Even pairwise
+multiplication and linear scans for collection take $2^{O_p(Q)}$
+term operations per step.
+
+There are polynomially many nodes and branches. Enumerate the residue
+tuples and products of terms, skipping tuples with an empty factor.
+Expand the sample table once and multiply each term by its indicated
+branch. As $Q_j\le D$ for every nonconstant slot, the total work
+is $2^{O_p(\sqrt{nA})}$.
+
+This estimate absorbs polynomial overhead for indices, support masks
+and integer arithmetic. Each stored value at length $s$ is at most
+$p^2s$ by induction, since the high parts sum to at most the child total and
+$L_j\le KM^2\le p^2s^{5/8}$. For a uniform choice among $s$
+possibilities, reject out-of-range blocks of $\lceil\log s\rceil$
+fair bits. This takes fewer than two trials on average and also
+supplies the permutation by successive uniform choices.
+\end{proof}
+
+\begin{proof}[Proof of the upper bound in \cref{thm:res}]
+For $q\ge H$ group the count indicators by residue. Otherwise choose
+\[
+ B=H/q>1,\qquad T=2^{12}B^{32},\qquad m=\lfloor n/(64B^2)\rfloor.
+\]
+If $N\le T$ read just the leaf residue via \cref{lem:digit}. Otherwise
+$n>T/2$, so $m\ge n/(128B^2)$. The sample indicators at precision $A+2$
+cost degree and log-sparsity $O_p(\sqrt{m(A+2)})=O_p(q)$.
+
+Read the distinguished entry modulo $q$. Read every other entry as an
+integer. By \cref{lem:scale,lem:center}, their combined modulus cost is
+\[
+ O_p\Big(\sum_{j\ne0}r_j\Big)
+       = O_p\big((1+B)\sqrt{nA}\,T^{-1/16}\big)=O_p(q).
+\]
+When these other entries are correct their weighted sum is an integer,
+since the distinguished entry has weight one. Adding it to the known
+residue therefore recovers $S\bmod q$. The preceding error estimate
+applies, the degree is $O_p(q)$ and the total log-sparsity is
+$O_p(q\log(2T))$. This gives the asserted bound.
+\end{proof}
+
+\section{Lower bounds from restrictions}\label{sec:lower}
+
+These arguments apply over any field. Let majority be one at weights
+at least $t=\lceil m/2\rceil$ on $m$ bits.
+
+\begin{lemma}\label{lem:majority}
+For $1\le h\le t$, a polynomial of degree below $h$ disagrees with
+majority on at least $\sum_{j=0}^{t-h}\binom mj$ inputs.
+For sufficiently large $m$, if $\log 3\le A\le 3m$ and
+$h=\lfloor\sqrt{mA}/256\rfloor$, the uniform error is at least
+$(6/5)2^{-A}$.
+\end{lemma}
+\begin{proof}
+If there were fewer errors, some nonzero multilinear polynomial $Q$
+of degree at most $t-h$ would vanish at all of them, by dimension.
+For the predictor $P$, the multilinearization of $PQ$ is zero at
+all weights below $t$ and has degree below $t$. Triangular evaluation
+on subsets implies it is zero everywhere. Thus $Q$ vanishes at every
+weight at least $t$. Complementing all bits and using the same argument
+with $t-h\le m-t$ gives a contradiction.
+
+For $A\le256$ the largest fair binomial atom is at most $\sqrt{2/m}$
+by the central binomial bound. The indicated lower tail is at least
+$1/2-h\sqrt{2/m}>2/5$. Otherwise compare the fair law $P_0$ with
+the product law $P_1$ of mean $1/2-\delta$ per bit, where
+$\delta=(h+\sqrt m)/m\le\sqrt{A/m}/15$. For $E=\{S\le t-h\}$,
+Chebyshev gives $P_1(E)\ge3/4$. In bits, grouping the relative entropy
+by $E$ and its complement gives
+\[
+ \tfrac34\log(1/P_0(E))-1
+ \le D_2(P_1\Vert P_0)\le 4m\delta^2/\ln 2\le 4A/(225\ln 2).
+\]
+The upper bound uses $\ln u\le u-1$ on each coordinate. This gives
+$P_0(E)\ge2^{-A/2}$, as required.
+\end{proof}
+
+\begin{corollary}\label{cor:maj}
+For $\log 3\le A\le n$, majority at pointwise error $2^{-A}$ requires
+degree and log-sparsity $\Omega(\sqrt{nA})$.
+\end{corollary}
+\begin{proof}
+The degree bound follows by averaging. For sparsity, fix at most three
+bits to preserve majority on $2m=4\lfloor n/4\rfloor$ bits.
+Choose a uniform partition of those variables into $m$ free, $m/2$
+set to zero and $m/2$ set to one. A monomial of degree at least $h$
+survives with probability at most $(3/4)^h$. If the original sparsity
+is $L$, the restricted degree is below $h$ with probability at least
+$1-L(3/4)^h$. Apply \cref{lem:majority} to uniform free bits.
+Averaging over the restriction and the predictor gives
+$2^{-A}\ge(1-L(3/4)^h)(6/5)2^{-A}$, hence $L\ge(4/3)^h/6$.
+\end{proof}
+
+\begin{proof}[Proof of the lower bound in \cref{thm:res}]
+It suffices to predict one shifted digit of place $w=q/p$, since the
+digit is a linear combination of residue indicators. Put
+$u=\min(w,H)$, first taking $u$ sufficiently large. Choose
+\[
+ r=\left\lfloor\tfrac1{32}\max(u,u^2/A)\right\rfloor,\qquad
+ t=\lceil r/2\rceil .
+\]
+We have $r\le n/32$. Shift the digit by an integer $a$ with $a+t$
+divisible by $w$. Choose a uniform $r$-subset of the input coordinates
+to keep free and set the others to zero. For the free weight $v$,
+two distinct digit values occur on $[t-w,t)$ and $[t,t+w)$ respectively.
+An affine output change sends these labels to zero and one.
+For $r\le w$ these intervals cover all possible weights. Otherwise
+$r\le w^2/(32A)$, and the probability of missing them on uniform free
+bits is at most $2\exp(-2w^2/r)\le 2^{-A}/20$.
+
+Let $A'=\min(A,r)$ and $h=\lfloor\sqrt{rA'}/256\rfloor=\Omega(u)$.
+The restricted predictor has expected majority error at most
+$(21/20)2^{-A'}$. By \cref{lem:majority} its degree is at least $h$
+with probability at least $1/8$. A monomial of degree at least $h$
+survives with probability at most $(r/n)^h$. Thus the original
+sparsity $L$ satisfies $\log L\ge h\log(n/r)-3$. Since
+$n/r\ge 32H/u$, and $u\le d\le pu$, this gives the claimed orders.
+For bounded $u$ and large $n$, the target residue differs between zero
+and each unit vector. Its indicator of residue zero is correct on
+each such pair with probability at least $1/3$. The corresponding
+linear monomial must then appear. Thus expected sparsity is at least
+$n/3$, which suffices.
+\end{proof}
+
+
+\section{Rank and communication}\label{sec:rank}
+For a matrix $F$ let $\mathrm{prank}_\eps(F)$ be the minimum $R$ such
+that a distribution of matrices of rank at most $R$ predicts each
+entry with error at most $\eps$. An incorrect entry may be an arbitrary
+field element. For a character table $T$ of an abelian group of order
+$L$ over a splitting field of characteristic coprime to $L$, we use
+the following inequality of Williams \cite[Theorem 1]{RW}. If $B$ differs
+from $T$ on at most a $2^{-A}$ fraction of entries then
+\begin{equation}\label{eq:fourier}
+         \log\rank B\ge \tfrac17\sqrt{A\log L},
+             \qquad 16\le A\le\log L .
+\end{equation}
+
+\begin{theorem}\label{thm:rank}
+Let the field have fixed prime characteristic $p$ and let
+$\log 3\le A\le n$. For $F_n(x,y)=[\sum_i x_i y_i\ge\lceil n/2\rceil]$,
+\[
+                  \log\mathrm{prank}_{2^{-A}}(F_n)
+                      =\Theta_p(\sqrt{nA}).
+\]
+For the character table of $G^n$, where $G$ is fixed, finite, abelian
+and nontrivial, the same order holds with constants depending on
+$p,G$ whenever $p\nmid |G|$ and the field contains a primitive root
+of order $\exp(G)$. In this case the order also holds for the minimum
+log-rank of a single approximation with uniform error $2^{-A}$.
+In particular this applies to Walsh in every fixed odd characteristic.
+\end{theorem}
+
+\begin{proof}
+Substituting Boolean matrices of rank at most $r$ in a polynomial of
+degree $d$ and sparsity $s$ gives rank at most $s\max(1,r)^d$ by
+submultiplicativity under entrywise products. For $F_n$ use $z_i=x_i y_i$
+and \cref{thm:count}. For the character table put $a=\exp(G)$ and
+write every local character value as $\zeta^e$ for a fixed primitive
+$a$th root and $0\le e<a$. Expand $e=\sum_{j=1}^{a-1}[e\ge j]$.
+Each local Boolean matrix has rank at most $|G|$. Apply the counting
+theorem to these $(a-1)n$ bits and use the sum to return the
+corresponding power of $\zeta$.
+
+For a character table, translating the input $x$ by $u$ and the
+character $\chi$ by $\psi$ changes $\chi(x)$ by the factor
+$\chi(u)\psi(x)\psi(u)$. Independent uniform translations followed by
+division by this factor turn uniform error into pointwise error,
+preserving rank. Conversely fix coins by averaging. To apply
+\eqref{eq:fourier} also for $A<16$, amplify to error $2^{-16}$ with
+a constant number of independent votes. For a Boolean target use
+the multilinear interpolation of majority on an odd number of votes.
+When a strict majority is correct this polynomial is constant on
+all Boolean completions, hence constant on all field completions by
+uniqueness of multilinear interpolation. For a fixed finite alphabet
+first apply the Lagrange indicator for each symbol, take a majority
+per indicator, then recombine. This costs only a constant factor in
+$\log(1+R)$. This proves the character-table lower bound.
+
+For the remaining lower bound take $r=\lfloor n/32\rfloor$,
+$\ell=2$ if $p$ is odd and $\ell=3$ otherwise. Pass to a field
+extension containing a primitive $\ell$th root $\zeta$ as necessary.
+This preserves ranks by the minor criterion. Put $L_0=(\ell-1)^2$
+and $B=\min(r,\max(16,\lfloor A\rfloor))$. For $x,y\in\{0,\ldots,\ell-1\}^r$
+consider
+\[
+ U=\sum_i x_i y_i=\sum_i\sum_{a,b=1}^{\ell-1}[x_i\ge a][y_i\ge b].
+\]
+Our Fourier target is $\zeta^U$. Every comparison $[U\ge j]$ with
+$0\le j\le L_0r$ is a local substitution into $F_n$. Use the $L_0r$
+pairs displayed above, append $\lceil n/2\rceil-j$ pairs of ones,
+and pad with zeros. Other comparisons are constants. Selecting or
+repeating rows and columns preserves the rank upper bound.
+
+Choose a small fixed $\gamma>0$ and take the largest $p$-power
+$q\le\gamma\sqrt{rB}$. For large $n$ this is at least $p$.
+Use \cref{thm:res} at precision $B+3$ on the $L_0r$ products to get
+joint masks $M_s$ for $[U\equiv s\bmod q]$. The logarithm of the
+sum of their ranks is at most
+\begin{equation}\label{eq:maskcost}
+                C_p\gamma(1+\log(1/\gamma))\sqrt{rB}.
+\end{equation}
+On uniform Fourier inputs the $r$ summands $x_i y_i$ are independent
+in $[0,L_0]$. Restrict attention to the integers $j$ in $[0,L_0r]$
+with $|j-\E U|\le2L_0\sqrt{rB}$, denoting this interval by $I$.
+The probability that $U$ lies outside $I$ is at most $2e^{-8B}<2^{-B-3}$.
+Each residue has at most $M=1+\lceil4L_0p/\gamma\rceil$ candidates in $I$.
+
+From a rank-$R$ predictor for $F_n$ obtain comparison matrices $C_j$
+of error $2^{-B-4}/M$ by amplification. A constant number of repetitions
+suffices uniformly in $A$. Indeed for $A\ge4$ the probability of a
+majority error in $s$ trials is at most $2^s 2^{-As/2}\le 2^{-As/4}$.
+For $A<4$ use the constant gap above $1/2$. Form the matrix
+\[
+         \sum_{j\in I}\zeta^j M_{j\bmod q}\circ(C_j-C_{j+1}),
+\]
+where $\circ$ denotes entrywise product. On an input in $I$ with correct
+masks only $2M$ comparisons can matter. If these are correct the answer
+is exactly $\zeta^U$. A union bound and averaging give a fixing with
+uniform error below $2^{-B}$. Its log-rank is at most \eqref{eq:maskcost}
+plus $O_{p,\gamma}(\log(1+R))+O(\log r)$. Equation \eqref{eq:fourier}
+gives a lower bound $\sqrt{rB}/7$. Take $\gamma$ small enough to
+absorb \eqref{eq:maskcost} and use $rB=\Theta(nA)$.
+\end{proof}
+
+\begin{corollary}
+$\min\{\AM(F_n),\coAM(F_n)\}=\Omega(\sqrt n)$ for public coins
+and pointwise error $1/3$.
+\end{corollary}
+\begin{proof}
+With coins fixed, a cost-$c$ protocol accepts a union of at most
+$2^c$ rectangles. Take two independent uniform linear forms $a,b$
+over $\F_3$ on their indicators and output $1-(1-a^2)(1-b^2)$.
+The result has rank at most $1+(1+2^{2c})^2$. It misses a covered
+entry with probability $1/9$ and is exact on uncovered entries.
+The resulting pointwise success is at least $5/9$. Complementation
+costs at most one extra rank. Amplify to success $2/3$ as above
+and apply \cref{thm:rank}.
+\end{proof}
+
+\section{Batched Hamming nearest neighbors}\label{sec:batch}
+We give a consequence of achieving the two upper bounds simultaneously.
+Alman and Williams \cite[Theorem 1.3]{AW} give a randomized time bound
+of $N^{2-1/O(c\log^2 c)}$ for growing $c$. The short product bound
+we need follows from \cref{lem:short} over $\F_2$.
+
+\begin{corollary}
+Let $c\ge1$ and $d=\lceil c\log N\rceil$. For a database of $N$ binary
+vectors in dimension $d$ and a batch of $N$ queries, one can return
+an exact Hamming nearest neighbor for each query with total failure
+probability at most $N^{-\beta}$ in randomized time
+$O_\beta(N^{2-\delta/c}\poly(d,\log N))$ for some absolute
+$\delta>0$ and every fixed $\beta>0$.
+\end{corollary}
+
+\begin{proof}
+Partition the database into $h=\lceil N/g\rceil$ groups of
+$g=\lfloor N^{\delta/c}\rfloor$ positions, repeating a database entry
+to fill the last group. Use brute force if $g=1$, since then
+$N^{\delta/c}<2$. Otherwise $d=O(\log^2 N)$. Apply \cref{thm:count}
+over $\F_2$ at precision $A_0=\lceil\log(100g)\rceil$ to
+$z_i=x_i+y_i$. Summing the indicators up to $t$ and expanding each
+monomial over the subsets of its support gives
+\[
+       P_t(x,y)=\sum_{\nu=1}^R f_{t,\nu}(x)g_\nu(y),\qquad
+       R\le 2^{O(\sqrt{dA_0})}.
+\]
+To draw the polynomial with a fixed number of fair bits, number the
+$Q$ equally likely outcomes in mixed radix. Read $\lceil\log Q\rceil$
+bits and reduce modulo $Q$. Each outcome has probability at most $2/Q$,
+so all distances in a fixed query-group pair are predicted correctly
+with probability at least $1-2g\,2^{-A_0}\ge 0.98$.
+
+For a group $B=(y_1,\ldots,y_g)$ and independent uniform bits $\xi_j$,
+compute
+\[
+ Z_t(x,B)=\sum_j\xi_j P_t(x,y_j)
+         =\sum_\nu f_{t,\nu}(x)\Big(\sum_j \xi_j g_\nu(y_j)\Big).
+\]
+When the predictions are correct, this bit vanishes if the group has
+no point within distance $t$ and is uniform otherwise. One vote takes
+the OR of six independent masks on the same polynomial. Its error is
+at most $0.02+2^{-6}<1/16$. For $r$ independent votes let $M$ count
+mistakes. Then $\E 16^M\le2^r$, so a wrong majority has probability
+at most $2^{-r}$. Take
+$r=(\lceil\beta\rceil+2)\lceil\log N\rceil+\lceil\log(d+1)\rceil$.
+Reusing the draws across all $Nh(d+1)$ decisions gives total error
+at most $N^{-\beta}$ by a union bound.
+
+Take $U=2^{O(\sqrt{dA_0})}$ bounding the expansion work, sampling
+charge, size and $2^{\deg P_t}$. Then $R\le U^2$. Since the sampling
+charge bounds $\log Q$ and the number of nontrivial radices, schoolbook
+division takes $O(U^3)$ bit operations. Since $\sqrt{dA_0}\le\sqrt{18\delta}\log N$, take
+$\delta\le1/4$ small enough that $U^{32}\le N$. Thus $R^8\le h$.
+Forming the arrays takes $O(NR\poly(d))$ work per mask and threshold.
+Pad the queries to $g$ blocks of $h$ rows. The $g$ products of
+dimensions $h$ by $R$ by $h$ cost $O(gh^2\poly(\log N))$ by \cref{lem:short}.
+For each query find the least threshold with a hit and scan one
+such group in $O(gd)$ time. Correct decisions give an exact witness,
+including in a tie. The bound follows from $g\ge N^{\delta/c}/2$.
+\end{proof}
+
+\section{Short matrix products over commutative rings}\label{sec:short}
+
+We prove the short product bound of \cite[Lemma C.1]{MM} using
+the partial product and tensor construction of Coppersmith~\cite{Cop}.
+Two binary linear maps determine the addresses. The matrix entries
+can belong to any commutative ring.
+
+\begin{lemma}\label{lem:short}
+Let $h\ge1$ and $R^{250}\le h^{43}$. Over any commutative ring with identity,
+one circuit multiplies an $h\times R$ matrix by an $R\times h$ matrix
+using $O(h^2(1+\log h)^5)$ fan-in two additions and multiplications.
+Including setup, the deterministic algorithm uses $O(h^2(1+\log h)^6)$
+work in the finite tabulation model.
+\end{lemma}
+
+\begin{proof}
+\emph{One coordinate.}
+We need the five displayed entries of the following partial product.
+\[
+ \begin{pmatrix}a&b\\u&0\\v&0\end{pmatrix}
+ \begin{pmatrix}c&e\\d&f\end{pmatrix}
+ \quad\longmapsto\quad
+ \begin{pmatrix}ac+bd&*\\uc&ue\\vc&ve\end{pmatrix}.
+\]
+With an indeterminate $x$, Sch\"onhage's identity from \cite{Cop}
+uses five products.
+\[
+ \begin{aligned}
+ p_1&=(u+x^2a)c,&p_2&=v(c-xd),&p_3&=(u-xb)e,\\
+ p_4&=(v+xb)(e+xd),& p_5&=(u+v)(c+e).
+ \end{aligned}
+\]
+The signs give $p_1+p_2+p_3+p_4-p_5=x^2(ac+bd)$.
+The coefficients of $x^2$ in $x^2p_1,x^2p_2,x^2p_3,x^2p_4$
+are $uc,vc,ue,ve$, respectively. All lower coefficients vanish.
+Pair this product with its transpose by interchanging the inputs in
+the second copy. Each input now has $16$ entries and the output has $25$.
+
+\emph{Taking powers.}
+In the $m$th tensor power of the paired product, read coefficient
+$4m$. Every factor has zero coefficients below degree four, so
+only the product of the degree-four coefficients contributes. To apply an
+$m$-fold linear transform from $a$ to $b$ symbols, tabulate the
+recursive transform for each first input symbol and then combine
+the answers at each output word. The work in polynomial operations
+satisfies $T_m\le aT_{m-1}+2ab^m$. Since $a,b\le25$, all three
+transforms and the pointwise products cost $O((m+1)25^m)$ such
+operations. Truncating at degree $4m$ permits ordinary quadratic
+convolution.
+
+\emph{Binary projections.}
+In the first copy a row is a word $s\in\{\star,0,1\}^m$.
+A hole $\star$ selects the first row of the small product.
+A tag $0$ or $1$ selects the second or third row.
+Write $H_s$ for the subcube of bit vectors supported on the holes
+and $J_s$ for the complementary subcube supported on the tags.
+The inner index ranges over $H_s$ and the output column over $J_s$.
+
+For any family of $k$-dimensional coordinate subcubes, $k\ge1$,
+we can find one linear map onto $k-1$ bits that is surjective on
+at least half of them. Start with no rows. Add a parity minimizing
+the sum of the restricted kernel sizes. A uniform parity preserves
+zero and kills each other vector with probability $1/2$. Hence if
+the mean kernel size is $z$, the next mean is at most $(z+1)/2$.
+After $k-1$ rows it is at most $1+(2^k-1)/2^{k-1}<3$. Each kernel
+has size at least two, and at least four if surjectivity fails.
+
+Set $r=\lceil\log_{3125}h\rceil$, $t=r+1$ and $m=5t$. Keep the words
+with exactly $t$ holes. Apply the preceding argument first to their
+$H_s$, then to the $J_s$ of the surviving words. At least a quarter
+remain. On this set $S$ the same two maps $P,Q$ send each $H_s$ onto
+$r$ bits and each $J_s$ onto $4t-1$ bits, respectively. Counting
+subcubes with multiplicity, each greedy round tests $2^m$ parities on
+at most $3^m$ words and $2^m$ vectors per word. Tabulate one preimage
+for each required label by the same exhaustive scans.
+
+\emph{Placing the dense inputs.}
+For one copy let $A$ and $B$ have shapes
+$|S|\times 2^r$ and $2^r\times 2^{4t-1}$.
+In row $s$ place the first input at the selected representatives
+of $P$ on $H_s$ and put zero elsewhere. Denote this array by $A'$.
+In the second input put $B'_{kj}=B_{Pk,Qj}$ for all $k,j$. For $j\in J_s$
+the sparse answer is
+\[
+  \sum_{k\in H_s} A'_{sk}B'_{kj}
+   = \sum_{a\in\F_2^r} A_{sa}B_{a,Qj}=(AB)_{s,Qj}.
+\]
+Read one representative of each output label.
+
+In the paired product the first pattern $s$ comes from the row,
+the second pattern $s'$ from the column. Given a desired row
+$(s,b)$ and column $(s',b')$, read the output at $j\in J_s$ with
+$Qj=b'$ and $\ell\in J_{s'}$ with $Q\ell=b$. The two inner sums
+collapse independently, so the inner dimension is $4^r$ and the
+output is square of side $L=|S|2^{4t-1}$.
+
+The largest summand in $5^m=\sum_i\binom mi4^{m-i}$ occurs at $i=t$,
+by the ratio of successive terms. Since the original layer has
+$\binom mt2^{m-t}$ words, we obtain
+\[
+  8(m+1)L\ge(m+1)\binom mt4^{m-t}\ge5^m\ge h.
+\]
+Also $R^{250}\le h^{43}\le3125^{43r}\le4^{250r}$.
+Zero padding and at most $8(m+1)$ blocks on each outside axis suffice.
+
+\emph{Ring operations.}
+Start with the input entries and the literals $0,1,-1$. Each new
+gate adds or multiplies two available values, preserving both for
+reuse. Coefficient $j$ of a convolution takes at most $j+1$
+multiplications and $j+1$ additions, hence the entire truncated
+convolution costs at most $2(4m+1)^2$ gates. The recursive transforms
+share each table across all its uses. Thus each block pair costs
+$O((m+1)^3 25^m)$ gates. Padding, placement and output selection
+use only fixed wires. All block pairs together cost $O((m+1)^5 25^m)$
+gates.
+
+\begin{samepage}
+\emph{Tabulation.}
+Building the projection tables takes $O((m+1)12^m)$ visits.
+Each block pair uses $O(25^m)$ array entries and $O((m+1)25^m)$
+polynomial operations. Allow $O((m+1)^3)$ per visit or operation
+for parities, indexing and coefficient arithmetic at unit cost per
+ring operation. The total work is $O((m+1)^6 25^m)$. Both bounds
+follow from $5^m\le3125^2h$ and $m=O(1+\log h)$.\qedhere\par
+\end{samepage}
+\end{proof}
+
+\section{Rectangular products below one half}\label{sec:wide}
+
+The finite table bound of \cref{lem:short} suffices for the
+nearest-neighbor application. We can go further if we ask how many
+arithmetic gates suffice once the matrix dimensions are fixed.
+
+\begin{theorem}[Universal rectangular multiplication]\label{thm:rect}
+For every real $0\le\alpha<1/2$ there are integers $C,d\ge1$ with
+the following property. For $n\ge1$ and $1\le m\le n^\alpha$, a single
+program with at most
+\[
+                 C n^2(1+\lceil\log n\rceil)^d
+\]
+binary additions and multiplications computes all entries of an
+$n\times m$ by $m\times n$ product over every commutative ring with
+identity. The only literal constants are $0,1,-1$.
+\end{theorem}
+
+The program and its output wires are chosen before the coefficient
+ring. The bound concerns circuit size. It gives neither a running
+time for constructing the circuit nor an estimate at $\alpha=1/2$.
+The \href{https://github.com/troyjlee/sparse-counting/blob/main/output/pdf/rectangular-multiplication.pdf}{companion paper}
+gives the proof, including the dimensions, transformations and costs.
+Here we explain the step that makes the construction independent of
+the coefficient ring.
+
+\paragraph{Keeping the interpolation factor.}
+We adapt the polynomial products and packing trees of Williams
+\cite[Sections 4--6]{Rect}. Over a field, interpolation usually
+requires dividing by products of differences of evaluation points.
+For a prime power $q$, work first in the integral cyclotomic ring
+$\mathbb Z[t]/(\Phi_q)$ and let $U$ consist of the $q$ powers of $t$.
+For $S\subseteq U$ of size $r$ and $\deg f<r$ we have
+\[
+ q f(z)=\sum_{s\in S}f(s)\,
+ s\prod_{w\in U\setminus S}(s-w)
+  \prod_{v\in S\setminus\{s\}}(z-v).
+\]
+At $z=s$ the multiplier of $f(s)$ is $s(qs^{q-1})=q$, by
+differentiating $z^q-1$. The other terms vanish. Interpolation over
+the complex numbers proves the coefficient identities at every
+primitive root, hence in the integral quotient. They survive every
+change of coefficient ring, even when evaluation points coincide.
+
+\paragraph{Removing the factor.}
+The two runs use orders that are powers of two and three. They
+produce $2^a x$ and $3^b x$ for every desired entry $x$. We can
+combine these using only $3x-2x=x$, recursively, in at most
+$(2+3a)b$ gates per entry. This even works in $\mathbb Z/6\mathbb Z$,
+where neither 2 nor 3 is a unit. The tree estimates keep both
+orders and exponents polylogarithmic in $n$. The terminal matrix
+products have inner dimension at most the eighth root of their side,
+so \cref{lem:short} applies.
+
+\clearpage
+\section*{Formal verification and AI use}
+The \href{https://github.com/troyjlee/sparse-counting/blob/main/FORMALIZATION.md}{proof guide}
+connects the statements here to the Lean declarations. The main
+project verifies the counting and residue upper and lower bounds,
+expected expansion work for counting, rank upper bounds, and the
+nearest-neighbor guarantee with work $O_\beta(N^{2-\delta/c}(d+1)^9)$.
+It also verifies both bounds in \cref{lem:short} and
+\href{https://github.com/troyjlee/sparse-counting/blob/main/SparseCounting/WideTheorem.lean}{the common program} of \cref{thm:rect}.
+
+The separate \texttt{spectral} project imports
+\href{https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/lean/OAI/LinearAlgebra/SpectralBooks/EveryField.lean}{OpenAI's construction of the spectral plane}
+and proves the price rules of \cite[Section 2]{OAI} for our gates.
+It derives \eqref{eq:fourier} by the two-phase swap of
+\cite[Appendix A]{RW}, then proves the rank and communication
+lower bounds.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Statement & Lean declaration or file\\
+\midrule
+Counting and residues &
+\href{https://github.com/troyjlee/sparse-counting/blob/main/SparseCounting/CountBound.lean}{\texttt{counting\_real}},
+\href{https://github.com/troyjlee/sparse-counting/blob/main/SparseCounting/ResidueBound.lean}{\texttt{residue\_upper}}\\
+Matching lower bounds &
+\href{https://github.com/troyjlee/sparse-counting/blob/main/SparseCounting/LowerBounds.lean}{\texttt{LowerBounds.lean}}\\
+Rank and communication &
+\href{https://github.com/troyjlee/sparse-counting/blob/main/spectral/SpectralCounting.lean}{\texttt{SpectralCounting.lean}}\\
+Nearest neighbors &
+\href{https://github.com/troyjlee/sparse-counting/blob/main/SparseCounting/ShortProducts.lean}{\texttt{batched\_hamming\_time}}\\
+Rectangular products &
+\href{https://github.com/troyjlee/sparse-counting/blob/main/SparseCounting/WideTheorem.lean}{\texttt{rectangular\_ring\_program}}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{AI use.}
+AI systems contributed to developing the mathematical arguments,
+writing the Lean proofs and drafting the exposition. Lean checks
+the formal statements. The exposition and its correspondence with
+the formal statements remain open to review.
+
+\begingroup\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\bibitem{AW} J. Alman and R. Williams.
+\href{https://arxiv.org/abs/1507.05106}{Probabilistic Polynomials and Hamming Nearest Neighbors}.
+FOCS, 2015. Theorem numbering follows the full version.
+\bibitem{ACW} J. Alman, A. Chattopadhyay and R. Williams.
+\href{https://doi.org/10.4230/LIPIcs.ITCS.2025.3}{Sparsity Lower Bounds for Probabilistic Polynomials}.
+ITCS, 2025.
+\bibitem{Cop} D. Coppersmith.
+\href{https://doi.org/10.1137/0211037}{Rapid Multiplication of Rectangular Matrices}.
+SIAM J. Comput. 11(3), 1982.
+\bibitem{KT} S. D. Kominers and J. Thaler.
+\href{https://hexagonmath.org/2612.01917v1}{Inner Product Is Outside the Communication Polynomial Hierarchy}.
+Preprint, December 2026.
+\bibitem{RW} R. Williams.
+\href{https://people.csail.mit.edu/rrw/ai-findings/fourier-matrix-rigidity.pdf}{Communication and Circuit Complexity Consequences of Fourier Matrix Rigidity}.
+Preprint, December 13, 2026.
+\bibitem{Rect} R. Williams.
+\href{https://people.csail.mit.edu/rrw/ai-findings/rect-mm.pdf}{A Quasi-Linear Time Algorithm for Rectangular Matrix Multiplication}.
+Manuscript, December 13, 2026.
+\bibitem{MM} R. Williams.
+\href{https://arxiv.org/abs/1312.6680v2}{Faster All-Pairs Shortest Paths via Circuit Complexity}.
+STOC, 2014. Appendix C of the full version.
+\bibitem{OAI} OpenAI.
+\href{https://github.com/openai/math/blob/main/preprints/The-logarithmic-exponent-of-finite-Fourier-transforms-November-24-2026/build/geometry.tex}{The Logarithmic Exponent of Finite Fourier Transforms}.
+November 24, 2026 edition.
+\end{thebibliography}
+\endgroup
+\end{document}
